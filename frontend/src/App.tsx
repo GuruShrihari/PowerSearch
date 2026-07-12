@@ -4,9 +4,7 @@ import DashboardPage from './pages/DashboardPage';
 import SearchPage from './pages/SearchPage';
 import IndexManagerPage from './pages/IndexManagerPage';
 import DuplicatesPage from './pages/DuplicatesPage';
-
-// Placeholder Pages
-const SettingsPage = () => <div className="p-8"><h1 className="text-3xl font-bold">Settings</h1></div>;
+import SettingsPage from './pages/SettingsPage';
 
 export default function App() {
   return (
