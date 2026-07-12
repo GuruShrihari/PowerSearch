@@ -1,10 +1,10 @@
 import { Routes, Route } from 'react-router-dom';
 import AppLayout from './layouts/AppLayout';
 import SearchPage from './pages/SearchPage';
+import IndexManagerPage from './pages/IndexManagerPage';
 
 // Placeholder Pages
 const DashboardPage = () => <div className="p-8"><h1 className="text-3xl font-bold">Dashboard</h1></div>;
-const IndexManagerPage = () => <div className="p-8"><h1 className="text-3xl font-bold">Index Manager</h1></div>;
 const DuplicatesPage = () => <div className="p-8"><h1 className="text-3xl font-bold">Duplicates</h1></div>;
 const SettingsPage = () => <div className="p-8"><h1 className="text-3xl font-bold">Settings</h1></div>;
 
