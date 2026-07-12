@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
-import { Search as SearchIcon, FileText, Folder, ExternalLink, File, FileIcon } from 'lucide-react';
+import { useState } from 'react';
+import { Search as SearchIcon, FileText, Folder, ExternalLink, FileIcon } from 'lucide-react';
 import { api } from '../services/api';
-import { SearchResultItem } from '../types/api';
+import type { SearchResultItem } from '../types/api';
 import { open } from '@tauri-apps/plugin-shell';
 
 export default function SearchPage() {

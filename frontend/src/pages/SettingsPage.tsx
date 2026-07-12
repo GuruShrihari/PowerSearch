@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Settings as SettingsIcon, Save, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../services/api';
-import { Settings } from '../types/api';
+import type { Settings } from '../types/api';
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);

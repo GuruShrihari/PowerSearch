@@ -53,7 +53,7 @@ export interface DashboardStats {
 export interface Settings {
   embedding_model: string;
   theme: string;
-  max_depth: int;
+  max_depth: number;
   batch_size: number;
   max_chars: number;
   storage_location: string;

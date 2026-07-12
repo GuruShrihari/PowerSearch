@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Copy, FolderSearch, ExternalLink, Folder, AlertCircle, FileIcon } from 'lucide-react';
 import { api } from '../services/api';
-import { DuplicateScanResponse } from '../types/api';
+import type { DuplicateScanResponse } from '../types/api';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { open as openFile } from '@tauri-apps/plugin-shell';
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Home, Database, FileText, HardDrive, Clock, Search } from 'lucide-react';
 import { api } from '../services/api';
-import { DashboardStats } from '../types/api';
+import type { DashboardStats } from '../types/api';
 import { Link } from 'react-router-dom';
 
 export default function DashboardPage() {

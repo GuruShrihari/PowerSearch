@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Database, FolderPlus, Trash2, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../services/api';
-import { FolderInfo, IndexingStatus } from '../types/api';
+import type { FolderInfo, IndexingStatus } from '../types/api';
 import { open } from '@tauri-apps/plugin-dialog';
 
 export default function IndexManagerPage() {
