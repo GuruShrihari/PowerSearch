@@ -1,133 +1,75 @@
 # PowerSearch
 
-A privacy-first desktop application for local semantic file search, powered by AI embeddings and FAISS vector search.
+PowerSearch is a blazingly fast, fully offline, privacy-first desktop semantic search application. Find files not just by their name, but by their actual meaning and content.
 
-## Overview
+## Features
 
-PowerSearch is a native desktop application that lets you index and search your local files using semantic search — find documents by **meaning**, not just keywords. Everything runs locally on your machine with no cloud processing.
-
-### Features
-
-- **Semantic Search** — Find files by meaning using sentence-transformers + FAISS
-- **Document Indexing** — Recursive directory scanning with smart filtering
-- **Text Extraction** — Supports `.txt`, `.pdf`, and `.docx` files
-- **Duplicate Detection** — SHA-256 content hashing to find identical files
-- **Dashboard** — At-a-glance view of indexed files, folders, and search history
-- **Index Manager** — Add, remove, and re-index folders
-- **Settings** — Configure embedding model, storage, and theme
-- **Fully Offline** — No internet required after initial model download
-- **Privacy-First** — All data stays on your machine
-
-## Technology Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Desktop Shell | Tauri v2 (Rust) |
-| Frontend | React + TypeScript |
-| Styling | Tailwind CSS |
-| Backend | FastAPI (Python) |
-| Embeddings | sentence-transformers (`all-MiniLM-L6-v2`) |
-| Vector Search | FAISS |
-| Text Extraction | PyPDF2, python-docx |
+- **Semantic Search**: Uses local AI embeddings (`sentence-transformers`) to understand the meaning behind your search queries.
+- **Privacy First**: Everything runs locally on your machine. No internet connection required, and your data never leaves your computer.
+- **Fast Vector Indexing**: Powered by FAISS for lightning-fast similarity lookups.
+- **Duplicate Detection**: Find and eliminate identical files using exact SHA-256 content hashing to save disk space.
+- **Broad File Support**: Extracts text from `.txt`, `.pdf`, and `.docx` files out of the box.
 
 ## Architecture
 
-```
-Tauri Shell (Rust)
-  └─ Spawns FastAPI backend as child process
-  └─ Opens native window with React frontend
+PowerSearch is built using a modern decoupled architecture:
+- **Frontend**: Tauri + React + Vite + Tailwind CSS v4
+- **Backend**: FastAPI (Python)
+- **Core Logic**: PyTorch, sentence-transformers, FAISS
 
-React Frontend (TypeScript)
-  └─ Dashboard, Search, Index Manager, Duplicates, Settings
-  └─ Communicates with FastAPI via HTTP (localhost)
+See [Architecture Documentation](docs/architecture.md) for more details.
 
-FastAPI Backend (Python)
-  └─ REST API wrapping core modules
-  └─ FAISS index + metadata storage on disk
-```
+## Prerequisites
 
-## Requirements
+To run PowerSearch in development, you need:
+- [Node.js](https://nodejs.org/) (v18+)
+- [Rust](https://rustup.rs/) (v1.77+)
+- [Python](https://www.python.org/) (v3.9+)
 
-- **OS**: Windows 10/11
-- **Python**: 3.11+
-- **Node.js**: 18+
-- **Rust**: Latest stable (for Tauri)
+## Setup Instructions
 
-## Installation
+### 1. Backend Setup
 
-### Backend Setup
+First, set up the Python backend environment:
 
 ```bash
-cd PowerSearch/backend
-python -m venv venv
-venv\Scripts\activate
+cd backend
+python -m venv .venv
+
+# Activate the virtual environment
+# Windows:
+.venv\Scripts\activate
+# macOS/Linux:
+# source .venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
-### Frontend Setup
+### 2. Frontend Setup
+
+Next, install the frontend dependencies:
 
 ```bash
-cd PowerSearch/frontend
+cd frontend
 npm install
 ```
 
-### Tauri Prerequisites
+### 3. Running in Development
 
-Follow the [Tauri v2 prerequisites guide](https://v2.tauri.app/start/prerequisites/) for Windows.
+You can run the application using Tauri's dev command from the `frontend` directory. 
 
-## Running the Application
-
-### Development Mode
-
-Start the backend and frontend separately:
+*Note: Ensure your Python virtual environment is activated, or the Rust core will attempt to find the `.venv` in the backend directory automatically.*
 
 ```bash
-# Terminal 1: Backend
-cd PowerSearch/backend
-venv\Scripts\activate
-python -m powersearch.server
-
-# Terminal 2: Frontend + Tauri
-cd PowerSearch
-cargo tauri dev
+cd frontend
+npm run tauri dev
 ```
 
-### Production Build
+This command will:
+1. Start the Vite React development server.
+2. Compile and start the Tauri Rust core.
+3. The Tauri core will automatically spawn the FastAPI backend as a child process.
 
-```bash
-cd PowerSearch
-cargo tauri build
-```
+## Acknowledgements
 
-## Project Structure
-
-```
-PowerSearch/
-├── frontend/                 # React + TypeScript + Tailwind
-│   ├── src/
-│   │   ├── components/       # Reusable UI components
-│   │   ├── pages/            # Dashboard, Search, IndexManager, etc.
-│   │   ├── services/         # API client
-│   │   ├── types/            # TypeScript interfaces
-│   │   └── hooks/            # Custom React hooks
-│   └── ...
-├── backend/
-│   └── powersearch/
-│       ├── server.py         # FastAPI application
-│       ├── config.py         # Application configuration
-│       ├── state.py          # State management
-│       ├── routers/          # API route handlers
-│       └── core/             # Core business logic
-│           ├── scanner/      # File scanning + filters
-│           ├── extractor/    # Text extraction
-│           ├── embeddings/   # Sentence-transformers + FAISS
-│           └── analysis/     # Duplicate detection
-├── src-tauri/                # Tauri Rust shell
-├── docs/                     # Project documentation
-├── scripts/                  # Development scripts
-└── assets/                   # App icons, images
-```
-
-## Author
-
-Shrihari Gururajan
+PowerSearch was built by migrating the core business logic from the original `FileSense` project to a modern desktop architecture.
