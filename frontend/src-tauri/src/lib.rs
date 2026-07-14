@@ -78,11 +78,19 @@ fn get_backend_dir() -> String {
         return dir;
     }
 
-    // During `cargo tauri dev`, CWD is the frontend dir
+    // During `cargo tauri dev`, CWD is usually the `src-tauri` dir, but sometimes `frontend`
     let cwd = std::env::current_dir().unwrap_or_default();
-    let backend = cwd.parent().unwrap_or(&cwd).join("backend");
-    if backend.exists() {
-        return backend.to_string_lossy().to_string();
+    
+    // Check if we are in frontend (up 1 level)
+    let backend1 = cwd.parent().unwrap_or(&cwd).join("backend");
+    if backend1.exists() {
+        return backend1.to_string_lossy().to_string();
+    }
+
+    // Check if we are in frontend/src-tauri (up 2 levels)
+    let backend2 = cwd.parent().unwrap_or(&cwd).parent().unwrap_or(&cwd).join("backend");
+    if backend2.exists() {
+        return backend2.to_string_lossy().to_string();
     }
 
     // Fallback: look relative to the executable
