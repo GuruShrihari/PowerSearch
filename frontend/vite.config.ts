@@ -13,5 +13,9 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    watch: {
+      // Ignore watching the src-tauri folder to prevent EBUSY errors on Windows when Rust compiles
+      ignored: ["**/src-tauri/**"],
+    },
   },
 })
