@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Copy, FolderSearch, ExternalLink, Folder, AlertCircle, FileIcon } from 'lucide-react';
+import { Copy, FolderSearch, AlertCircle, FileIcon } from 'lucide-react';
 import { api } from '../services/api';
 import type { DuplicateScanResponse } from '../types/api';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
-import { open as openFile } from '@tauri-apps/plugin-shell';
 
 export default function DuplicatesPage() {
   const [isScanning, setIsScanning] = useState(false);
@@ -32,23 +31,7 @@ export default function DuplicatesPage() {
     }
   };
 
-  const handleOpenFile = async (path: string) => {
-    try {
-      await openFile(path);
-    } catch (err) {
-      console.error('Failed to open file:', err);
-    }
-  };
 
-  const handleRevealInFolder = async (path: string) => {
-    try {
-      const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-      const dir = lastSlash >= 0 ? path.substring(0, lastSlash) : path;
-      await openFile(dir);
-    } catch (err) {
-      console.error('Failed to reveal file:', err);
-    }
-  };
 
   // Helper to format bytes
   const formatBytes = (bytes: number) => {
@@ -168,22 +151,7 @@ export default function DuplicatesPage() {
                         {path}
                       </span>
                     </div>
-                    <div className="flex gap-2 opacity-0 group-hover/item:opacity-100 transition-opacity">
-                      <button
-                        onClick={() => handleOpenFile(path)}
-                        className="p-1.5 text-[#6c5ce7] hover:bg-[#6c5ce7]/10 rounded"
-                        title="Open File"
-                      >
-                        <ExternalLink size={16} />
-                      </button>
-                      <button
-                        onClick={() => handleRevealInFolder(path)}
-                        className="p-1.5 text-[#e8e8f0] hover:bg-[#2a2a4a] rounded border border-transparent hover:border-[#2a2a4a]"
-                        title="Show in Folder"
-                      >
-                        <Folder size={16} />
-                      </button>
-                    </div>
+
                   </div>
                 ))}
               </div>

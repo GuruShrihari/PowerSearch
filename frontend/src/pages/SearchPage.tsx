@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Search as SearchIcon, FileText, Folder, ExternalLink, FileIcon } from 'lucide-react';
+import { Search as SearchIcon, FileText, FileIcon } from 'lucide-react';
 import { api } from '../services/api';
 import type { SearchResultItem } from '../types/api';
-import { open } from '@tauri-apps/plugin-shell';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('');
@@ -36,24 +35,6 @@ export default function SearchPage() {
     }
   };
 
-  const openFile = async (path: string) => {
-    try {
-      await open(path);
-    } catch (err) {
-      console.error('Failed to open file:', err);
-    }
-  };
-
-  const revealInFolder = async (path: string) => {
-    try {
-      // Open the parent directory
-      const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-      const dir = lastSlash >= 0 ? path.substring(0, lastSlash) : path;
-      await open(dir);
-    } catch (err) {
-      console.error('Failed to reveal file:', err);
-    }
-  };
 
   // Helper to format bytes
   const formatBytes = (bytes: number) => {
@@ -173,21 +154,6 @@ export default function SearchPage() {
                         {selectedResult.file_path}
                       </p>
                     </div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-2 flex-shrink-0 ml-4">
-                    <button 
-                      onClick={() => openFile(selectedResult.file_path)}
-                      className="flex items-center justify-center gap-2 px-4 py-2 bg-[#6c5ce7] hover:bg-[#7e6ff0] text-white rounded-lg font-medium transition-colors shadow-[0_0_15px_rgba(108,92,231,0.3)]"
-                    >
-                      <ExternalLink size={16} /> Open File
-                    </button>
-                    <button 
-                      onClick={() => revealInFolder(selectedResult.file_path)}
-                      className="flex items-center justify-center gap-2 px-4 py-2 bg-[#1e1e3a] hover:bg-[#2a2a4a] text-[#e8e8f0] border border-[#2a2a4a] rounded-lg font-medium transition-colors"
-                    >
-                      <Folder size={16} /> Show in Folder
-                    </button>
                   </div>
                 </div>
 
