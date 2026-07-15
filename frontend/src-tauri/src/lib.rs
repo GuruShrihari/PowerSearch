@@ -42,7 +42,7 @@ pub fn run() {
                 // Kill the backend sidecar when the window closes
                 let state = window.state::<BackendProcess>();
                 let mut child_lock = state.0.lock().unwrap();
-                if let Some(ref mut child) = *child_lock {
+                if let Some(child) = child_lock.take() {
                     log::info!("Shutting down FastAPI backend sidecar (pid: {})", child.pid());
                     let _ = child.kill();
                     log::info!("Backend sidecar terminated");
