@@ -17,9 +17,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from powersearch.config import AppConfig
 from powersearch.state import AppState
 
-# ---------------------------------------------------------------------------
+
 #  Logging
-# ---------------------------------------------------------------------------
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -27,9 +27,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("powersearch.server")
 
-# ---------------------------------------------------------------------------
+
 #  Global state — initialized during lifespan
-# ---------------------------------------------------------------------------
 _app_state: Optional[AppState] = None
 
 
@@ -39,9 +38,8 @@ def get_state() -> AppState:
     return _app_state
 
 
-# ---------------------------------------------------------------------------
+
 #  Lifespan
-# ---------------------------------------------------------------------------
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize application state on startup, cleanup on shutdown."""
@@ -58,9 +56,9 @@ async def lifespan(app: FastAPI):
     _app_state = None
 
 
-# ---------------------------------------------------------------------------
+
 #  FastAPI app
-# ---------------------------------------------------------------------------
+
 app = FastAPI(
     title="PowerSearch",
     description="Local semantic file search API",
@@ -77,9 +75,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---------------------------------------------------------------------------
+
 #  Register routers
-# ---------------------------------------------------------------------------
+
 from powersearch.routers.health import router as health_router
 from powersearch.routers.search import router as search_router
 from powersearch.routers.indexing import router as indexing_router
@@ -95,9 +93,8 @@ app.include_router(settings_router)
 app.include_router(duplicates_router)
 
 
-# ---------------------------------------------------------------------------
+
 #  CLI entry point
-# ---------------------------------------------------------------------------
 def main():
     """Run the server directly via `python -m powersearch.server`."""
     import uvicorn
