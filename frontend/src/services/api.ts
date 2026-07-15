@@ -27,6 +27,16 @@ class ApiClient {
     return response.json();
   }
 
+  // Polls the backend until it's ready. Useful for waiting on the sidecar to extract and start.
+  async waitForBackend(): Promise<boolean> {
+    try {
+      const response = await fetch(`${API_BASE}/health`, { method: 'GET' });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
   // Health
   async checkHealth(): Promise<{ status: string }> {
     return this.request<{ status: string }>('/health');

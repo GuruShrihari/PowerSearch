@@ -6,7 +6,6 @@ def build():
         'powersearch/server.py',
         '--name=powersearch-server',
         '--onefile',
-        '--noconsole',
         '--clean',
         '--collect-all=sentence_transformers',
         '--collect-all=torch',
