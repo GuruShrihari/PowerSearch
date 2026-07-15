@@ -10,7 +10,6 @@ router = APIRouter(prefix="/api", tags=["settings"])
 class SettingsResponse(BaseModel):
     embedding_model: str
     theme: str
-    max_depth: int
     batch_size: int
     max_chars: int
     storage_location: str
@@ -20,7 +19,6 @@ class SettingsResponse(BaseModel):
 class SettingsUpdate(BaseModel):
     embedding_model: Optional[str] = Field(None, description="Embedding model name")
     theme: Optional[str] = Field(None, description="UI theme (light/dark)")
-    max_depth: Optional[int] = Field(None, ge=1, le=20, description="Max scan depth")
     batch_size: Optional[int] = Field(None, ge=1, le=256, description="Embedding batch size")
     max_chars: Optional[int] = Field(None, ge=1000, le=1000000, description="Max chars to extract per file")
     storage_location: Optional[str] = Field(None, description="Data storage location")
@@ -52,10 +50,6 @@ async def update_settings(update: SettingsUpdate):
     if update.theme is not None:
         state.config.theme = update.theme
         updated_fields.append("theme")
-
-    if update.max_depth is not None:
-        state.config.max_depth = update.max_depth
-        updated_fields.append("max_depth")
 
     if update.batch_size is not None:
         state.config.batch_size = update.batch_size

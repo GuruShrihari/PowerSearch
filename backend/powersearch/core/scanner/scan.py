@@ -39,7 +39,7 @@ class FileScanner:
         self.directories_skipped: int = 0
 
     def scan_directory(
-        self, root_path: str, recursive: bool = True, max_depth: Optional[int] = None
+        self, root_path: str, recursive: bool = True
     ) -> List[FileInfo]:
         """Scan directory and return metadata for all accessible files."""
         root = Path(root_path).resolve()
@@ -56,7 +56,7 @@ class FileScanner:
         logger.info(f"Starting scan of: {root}")
 
         files: List[FileInfo] = []
-        self._scan_recursive(root, files, current_depth=0, max_depth=max_depth)
+        self._scan_recursive(root, files)
 
         logger.info(
             f"Scan complete. Files: {self.files_scanned}, "
@@ -70,12 +70,7 @@ class FileScanner:
         self,
         directory: Path,
         results: List[FileInfo],
-        current_depth: int,
-        max_depth: Optional[int],
     ) -> None:
-        if max_depth is not None and current_depth > max_depth:
-            return
-
         if should_skip_directory(directory):
             self.directories_skipped += 1
             logger.debug(f"Skipping system directory: {directory}")
@@ -85,9 +80,7 @@ class FileScanner:
             for item in directory.iterdir():
                 try:
                     if item.is_dir():
-                        self._scan_recursive(
-                            item, results, current_depth + 1, max_depth
-                        )
+                        self._scan_recursive(item, results)
                     elif item.is_file():
                         if is_valid_file(item):
                             file_info = self._extract_file_info(item)

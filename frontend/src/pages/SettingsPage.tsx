@@ -118,22 +118,6 @@ export default function SettingsPage() {
 
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-[#9090b0]">
-                  Max Scan Depth
-                </label>
-                <input
-                  type="number"
-                  name="max_depth"
-                  min="1"
-                  max="20"
-                  value={settings.max_depth}
-                  onChange={handleChange}
-                  className="w-full bg-[#1a1a2e] border border-[#2a2a4a] rounded-lg p-3 text-[#e8e8f0] focus:outline-none focus:ring-2 focus:ring-[#6c5ce7] focus:border-transparent transition-all"
-                />
-                <p className="text-xs text-[#606080]">How many folder levels deep to scan.</p>
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-[#9090b0]">
                   Extraction Limit (Chars)
                 </label>
                 <input

@@ -114,7 +114,6 @@ class AppState:
             files = scanner.scan_directory(
                 root_path=folder_path,
                 recursive=True,
-                max_depth=self.config.max_depth,
             )
             logger.info(f"Scan complete: {len(files)} files found")
 
@@ -290,7 +289,6 @@ class AppState:
         files = scanner.scan_directory(
             root_path=folder_path,
             recursive=True,
-            max_depth=self.config.max_depth,
         )
 
         detector = DuplicateDetector()

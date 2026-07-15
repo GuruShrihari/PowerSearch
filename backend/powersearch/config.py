@@ -15,7 +15,6 @@ class AppConfig:
     DEFAULT_MODEL = "all-MiniLM-L6-v2"
     DEFAULT_PORT = 44557
     DEFAULT_THEME = "dark"
-    DEFAULT_MAX_DEPTH = 5
     DEFAULT_BATCH_SIZE = 32
     DEFAULT_MAX_CHARS = 100000
 
@@ -42,7 +41,6 @@ class AppConfig:
         defaults = {
             "embedding_model": self.DEFAULT_MODEL,
             "theme": self.DEFAULT_THEME,
-            "max_depth": self.DEFAULT_MAX_DEPTH,
             "batch_size": self.DEFAULT_BATCH_SIZE,
             "max_chars": self.DEFAULT_MAX_CHARS,
             "indexed_folders": [],
@@ -85,14 +83,6 @@ class AppConfig:
     @theme.setter
     def theme(self, value: str) -> None:
         self._settings["theme"] = value
-
-    @property
-    def max_depth(self) -> int:
-        return self._settings.get("max_depth", self.DEFAULT_MAX_DEPTH)
-
-    @max_depth.setter
-    def max_depth(self, value: int) -> None:
-        self._settings["max_depth"] = value
 
     @property
     def batch_size(self) -> int:
