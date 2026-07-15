@@ -71,14 +71,7 @@ app = FastAPI(
 # CORS — allow the Tauri webview (and dev server) to access the API
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:1420",    # Tauri dev server
-        "http://localhost:5173",    # Vite dev server
-        "http://127.0.0.1:1420",
-        "http://127.0.0.1:5173",
-        "tauri://localhost",        # Tauri production
-        "https://tauri.localhost",  # Tauri v2 production
-    ],
+    allow_origin_regex=r"(https?|tauri)://(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

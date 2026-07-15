@@ -71,13 +71,12 @@ class AppState:
 
         if index_file.exists():
             try:
-                self._ensure_model()
-                if self.embedding_model is not None:
-                    self.vector_index = VectorIndex(self.embedding_model.get_embedding_dimension())
-                    self.vector_index.load(index_dir)
-                    logger.info(
-                        f"Loaded existing index with {self.vector_index.index.ntotal} items"
-                    )
+                # Initialize with dummy dimension; .load() will overwrite it
+                self.vector_index = VectorIndex(0)
+                self.vector_index.load(index_dir)
+                logger.info(
+                    f"Loaded existing index with {self.vector_index.index.ntotal} items"
+                )
             except Exception as e:
                 logger.warning(f"Failed to load existing index: {e}")
                 self.vector_index = None

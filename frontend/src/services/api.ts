@@ -7,7 +7,7 @@ import type {
   DuplicateScanResponse,
 } from '../types/api';
 
-const API_BASE = 'http://127.0.0.1:44557/api';
+const API_BASE = 'http://localhost:44557/api';
 
 class ApiClient {
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
