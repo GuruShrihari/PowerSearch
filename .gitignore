@@ -25,6 +25,9 @@ Cargo.lock
 
 # Tauri build output
 src-tauri/target/
+frontend/src-tauri/target/
+frontend/src-tauri/bin/*.exe
+frontend/src-tauri/bin/*.dll
 
 # Environment
 .env
