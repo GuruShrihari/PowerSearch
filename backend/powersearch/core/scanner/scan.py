@@ -5,8 +5,9 @@ from pathlib import Path
 from typing import List, Optional
 from datetime import datetime
 import logging
+import os
 
-from .filters import should_skip_directory, is_valid_file
+from .filters import should_skip_directory
 
 logger = logging.getLogger(__name__)
 
@@ -38,9 +39,7 @@ class FileScanner:
         self.errors_encountered: int = 0
         self.directories_skipped: int = 0
 
-    def scan_directory(
-        self, root_path: str, recursive: bool = True
-    ) -> List[FileInfo]:
+    def scan_directory(self, root_path: str) -> List[FileInfo]:
         """Scan directory and return metadata for all accessible files."""
         root = Path(root_path).resolve()
 
@@ -77,24 +76,26 @@ class FileScanner:
             return
 
         try:
-            for item in directory.iterdir():
-                try:
-                    if item.is_dir():
-                        self._scan_recursive(item, results)
-                    elif item.is_file():
-                        if is_valid_file(item):
-                            file_info = self._extract_file_info(item)
+            with os.scandir(str(directory)) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            self._scan_recursive(Path(entry.path), results)
+                        elif entry.is_file(follow_symlinks=False):
+                            if entry.name.startswith((".", "$")):
+                                continue
+                            file_info = self._extract_file_info(entry)
                             if file_info:
                                 results.append(file_info)
                                 self.files_scanned += 1
 
-                except PermissionError:
-                    self.errors_encountered += 1
-                    logger.warning(f"Permission denied: {item}")
+                    except PermissionError:
+                        self.errors_encountered += 1
+                        logger.warning(f"Permission denied: {entry.path}")
 
-                except OSError as e:
-                    self.errors_encountered += 1
-                    logger.warning(f"OS error accessing {item}: {e}")
+                    except OSError as e:
+                        self.errors_encountered += 1
+                        logger.warning(f"OS error accessing {entry.path}: {e}")
 
         except PermissionError:
             self.errors_encountered += 1
@@ -104,23 +105,16 @@ class FileScanner:
             self.errors_encountered += 1
             logger.warning(f"OS error scanning directory {directory}: {e}")
 
-    def _extract_file_info(self, file_path: Path) -> Optional[FileInfo]:
+    def _extract_file_info(self, entry: os.DirEntry) -> Optional[FileInfo]:
         try:
-            stats = file_path.stat()
+            stats = entry.stat(follow_symlinks=False)
             return FileInfo(
-                full_path=str(file_path.resolve()),
-                name=file_path.name,
-                extension=file_path.suffix.lower(),
+                full_path=entry.path,
+                name=entry.name,
+                extension=Path(entry.name).suffix.lower(),
                 size_bytes=stats.st_size,
                 last_accessed=datetime.fromtimestamp(stats.st_atime),
             )
         except (OSError, ValueError) as e:
-            logger.warning(f"Failed to extract info from {file_path}: {e}")
+            logger.warning(f"Failed to extract info from {entry.path}: {e}")
             return None
-
-    def get_stats(self) -> dict:
-        return {
-            "files_scanned": self.files_scanned,
-            "errors_encountered": self.errors_encountered,
-            "directories_skipped": self.directories_skipped,
-        }

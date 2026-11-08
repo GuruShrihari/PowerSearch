@@ -16,7 +16,7 @@ class AppConfig:
     DEFAULT_PORT = 44557
     DEFAULT_THEME = "dark"
     DEFAULT_BATCH_SIZE = 32
-    DEFAULT_MAX_CHARS = 100000
+    DEFAULT_MAX_CHARS = 4000
 
     def __init__(self, config_dir: Optional[Path] = None) -> None:
         if config_dir is None:

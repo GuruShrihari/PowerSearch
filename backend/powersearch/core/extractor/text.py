@@ -5,7 +5,7 @@ from typing import Optional
 import logging
 
 try:
-    from PyPDF2 import PdfReader
+    from pypdf import PdfReader
     PDF_AVAILABLE = True
 except ImportError:
     PDF_AVAILABLE = False
@@ -24,10 +24,6 @@ class TextExtractor:
     
     SUPPORTED_EXTENSIONS = {".txt", ".pdf", ".docx"}
     
-    def __init__(self) -> None:
-        self.files_processed = 0
-        self.files_failed = 0
-    
     def can_extract(self, file_path: Path) -> bool:
         """Check if the file format is supported and its library is available."""
         extension = file_path.suffix.lower()
@@ -35,7 +31,7 @@ class TextExtractor:
         if extension not in self.SUPPORTED_EXTENSIONS:
             return False
         if extension == ".pdf" and not PDF_AVAILABLE:
-            logger.warning("PyPDF2 not available — cannot extract PDF")
+            logger.warning("pypdf not available — cannot extract PDF")
             return False
         if extension == ".docx" and not DOCX_AVAILABLE:
             logger.warning("python-docx not available — cannot extract DOCX")
@@ -43,7 +39,7 @@ class TextExtractor:
         
         return True
     
-    def extract_text(self, file_path: Path, max_chars: int = 100000) -> Optional[str]:
+    def extract_text(self, file_path: Path, max_chars: int = 4000) -> Optional[str]:
         """Extract text content with a character limit for memory safety."""
         if not self.can_extract(file_path):
             return None
@@ -60,15 +56,9 @@ class TextExtractor:
             else:
                 return None
             
-            if text:
-                self.files_processed += 1
-                return text
-            else:
-                self.files_failed += 1
-                return None
+            return text if text else None
                 
         except Exception as e:
-            self.files_failed += 1
             logger.error(f"Failed to extract text from {file_path}: {e}")
             return None
     
@@ -128,15 +118,3 @@ class TextExtractor:
         except Exception as e:
             logger.error(f"Failed to extract DOCX {file_path}: {e}")
             return None
-    
-    def get_stats(self) -> dict:
-        return {
-            "files_processed": self.files_processed,
-            "files_failed": self.files_failed
-        }
-
-
-def extract_text_from_file(file_path: str, max_chars: int = 100000) -> Optional[str]:
-    """Convenience function to extract text from a file path string."""
-    extractor = TextExtractor()
-    return extractor.extract_text(Path(file_path), max_chars)

@@ -57,7 +57,6 @@ class AppState:
         self.vector_index: Optional[VectorIndex] = None
         self.indexing_status = IndexingStatus()
         self.recent_searches: List[Dict] = []
-        self.indexed_files: List[Dict] = []
         self.last_index_time: Optional[datetime] = None
         self._lock = threading.RLock()
 
@@ -114,10 +113,7 @@ class AppState:
             # 1. Scan
             logger.info(f"Scanning folder: {folder_path}")
             scanner = FileScanner()
-            files = scanner.scan_directory(
-                root_path=folder_path,
-                recursive=True,
-            )
+            files = scanner.scan_directory(root_path=folder_path)
             logger.info(f"Scan complete: {len(files)} files found")
 
             # 2. Filter to text-extractable files
@@ -149,7 +145,7 @@ class AppState:
                     max_chars=self.config.max_chars,
                 )
                 if text and len(text.strip()) > 0:
-                    texts.append(text[:5000])
+                    texts.append(text)
                     valid_paths.append(file_info.full_path)
                     file_metadata.append({
                         "name": file_info.name,
@@ -187,10 +183,6 @@ class AppState:
                     )
 
                 self.vector_index.add(embeddings, valid_paths, file_metadata)
-
-                # Store indexed file info for dashboard
-                for path, meta in zip(valid_paths, file_metadata):
-                    self.indexed_files.append({"path": path, **meta})
 
                 # 6. Persist index to disk
                 self.vector_index.save(str(self.config.index_dir))
@@ -267,8 +259,6 @@ class AppState:
             if self.vector_index is not None:
                 self.vector_index.clear()
 
-            self.indexed_files.clear()
-
         for folder in self.config.indexed_folders:
             if Path(folder).exists():
                 self.index_folder(folder)
@@ -301,10 +291,7 @@ class AppState:
     def find_duplicates(self, folder_path: str) -> List[Dict]:
         """Find duplicate files in a folder."""
         scanner = FileScanner()
-        files = scanner.scan_directory(
-            root_path=folder_path,
-            recursive=True,
-        )
+        files = scanner.scan_directory(root_path=folder_path)
 
         detector = DuplicateDetector()
         for file_info in files:
