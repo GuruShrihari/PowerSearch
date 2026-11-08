@@ -59,7 +59,7 @@ class AppState:
         self.recent_searches: List[Dict] = []
         self.indexed_files: List[Dict] = []
         self.last_index_time: Optional[datetime] = None
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
 
         # Try to load existing index from disk
         self._load_index_if_exists()
@@ -71,15 +71,19 @@ class AppState:
 
         if index_file.exists():
             try:
-                # Initialize with dummy dimension; .load() will overwrite it
-                self.vector_index = VectorIndex(0)
-                self.vector_index.load(index_dir)
+                with self._lock:
+                    # Initialize with dummy dimension; .load() will overwrite it
+                    loaded_index = VectorIndex(0)
+                    loaded_index.load(index_dir)
+                    self.vector_index = loaded_index
+                    item_count = loaded_index.index.ntotal
                 logger.info(
-                    f"Loaded existing index with {self.vector_index.index.ntotal} items"
+                    f"Loaded existing index with {item_count} items"
                 )
             except Exception as e:
                 logger.warning(f"Failed to load existing index: {e}")
-                self.vector_index = None
+                with self._lock:
+                    self.vector_index = None
 
     def _ensure_model(self) -> None:
         """Lazily load the embedding model."""
@@ -176,19 +180,20 @@ class AppState:
             )
 
             # 5. Add to index
-            if self.vector_index is None:
-                self.vector_index = VectorIndex(
-                    self.embedding_model.get_embedding_dimension()
-                )
+            with self._lock:
+                if self.vector_index is None:
+                    self.vector_index = VectorIndex(
+                        self.embedding_model.get_embedding_dimension()
+                    )
 
-            self.vector_index.add(embeddings, valid_paths, file_metadata)
+                self.vector_index.add(embeddings, valid_paths, file_metadata)
 
-            # Store indexed file info for dashboard
-            for path, meta in zip(valid_paths, file_metadata):
-                self.indexed_files.append({"path": path, **meta})
+                # Store indexed file info for dashboard
+                for path, meta in zip(valid_paths, file_metadata):
+                    self.indexed_files.append({"path": path, **meta})
 
-            # 6. Persist index to disk
-            self.vector_index.save(str(self.config.index_dir))
+                # 6. Persist index to disk
+                self.vector_index.save(str(self.config.index_dir))
 
             # 7. Update config with folder
             folders = self.config.indexed_folders
@@ -211,22 +216,29 @@ class AppState:
 
     def search(self, query: str, top_k: int = 10) -> List[Dict]:
         """Perform semantic search and return results."""
-        if self.vector_index is None or self.vector_index.index.ntotal == 0:
-            return []
+        with self._lock:
+            if self.vector_index is None or self.vector_index.index.ntotal == 0:
+                return []
 
         self._ensure_model()
         assert self.embedding_model is not None
 
         query_embedding = self.embedding_model.encode(query)
-        results = self.vector_index.search(query_embedding, top_k=top_k)
 
-        # Track in recent searches
-        self.recent_searches.insert(0, {
-            "query": query,
-            "results_count": len(results),
-            "timestamp": datetime.now().isoformat(),
-        })
-        self.recent_searches = self.recent_searches[:20]  # Keep last 20
+        with self._lock:
+            # The index may have been cleared while the embedding was computed.
+            if self.vector_index is None or self.vector_index.index.ntotal == 0:
+                return []
+
+            results = self.vector_index.search(query_embedding, top_k=top_k)
+
+            # Track in recent searches
+            self.recent_searches.insert(0, {
+                "query": query,
+                "results_count": len(results),
+                "timestamp": datetime.now().isoformat(),
+            })
+            self.recent_searches = self.recent_searches[:20]  # Keep last 20
 
         return [
             {
@@ -247,14 +259,15 @@ class AppState:
             self.config.save()
 
             # Rebuild index without the removed folder
-            self._rebuild_index()
+            self.rebuild_index()
 
-    def _rebuild_index(self) -> None:
+    def rebuild_index(self) -> None:
         """Clear and rebuild the entire index from all indexed folders."""
-        if self.vector_index is not None:
-            self.vector_index.clear()
+        with self._lock:
+            if self.vector_index is not None:
+                self.vector_index.clear()
 
-        self.indexed_files.clear()
+            self.indexed_files.clear()
 
         for folder in self.config.indexed_folders:
             if Path(folder).exists():
@@ -262,9 +275,12 @@ class AppState:
 
     def get_dashboard_stats(self) -> dict:
         """Return dashboard statistics."""
-        total_items = 0
-        if self.vector_index is not None:
-            total_items = self.vector_index.index.ntotal
+        with self._lock:
+            total_items = 0
+            if self.vector_index is not None:
+                total_items = self.vector_index.index.ntotal
+            recent_searches = self.recent_searches[:10]
+            last_index_time = self.last_index_time
 
         # Calculate index size on disk
         index_size = 0
@@ -278,8 +294,8 @@ class AppState:
             "indexed_files": total_items,
             "indexed_folders": len(self.config.indexed_folders),
             "database_size_bytes": index_size,
-            "recent_searches": self.recent_searches[:10],
-            "last_index_time": self.last_index_time.isoformat() if self.last_index_time else None,
+            "recent_searches": recent_searches,
+            "last_index_time": last_index_time.isoformat() if last_index_time else None,
         }
 
     def find_duplicates(self, folder_path: str) -> List[Dict]:

@@ -53,8 +53,8 @@ async def add_folder(request: AddFolderRequest, background_tasks: BackgroundTask
 
 
 @router.delete("/folders")
-async def remove_folder(request: RemoveFolderRequest):
-    """Remove a folder from the index."""
+async def remove_folder(request: RemoveFolderRequest, background_tasks: BackgroundTasks):
+    """Remove a folder from the index. The rebuild runs in the background."""
     from powersearch.server import get_state
 
     state = get_state()
@@ -65,11 +65,8 @@ async def remove_folder(request: RemoveFolderRequest):
             detail=f"Folder not in index: {request.folder_path}"
         )
 
-    try:
-        state.remove_folder(request.folder_path)
-        return {"message": f"Removed folder: {request.folder_path}"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to remove folder: {str(e)}")
+    background_tasks.add_task(state.remove_folder, request.folder_path)
+    return {"message": f"Folder removal started: {request.folder_path}"}
 
 
 @router.post("/reindex")
@@ -90,15 +87,7 @@ async def reindex(request: ReindexRequest, background_tasks: BackgroundTasks):
         return {"message": f"Re-indexing started for: {request.folder_path}"}
     else:
         # Re-index all folders
-        def reindex_all():
-            if state.vector_index is not None:
-                state.vector_index.clear()
-            state.indexed_files.clear()
-            for folder in state.config.indexed_folders:
-                if Path(folder).exists():
-                    state.index_folder(folder)
-
-        background_tasks.add_task(reindex_all)
+        background_tasks.add_task(state.rebuild_index)
         return {"message": "Re-indexing all folders"}
 
 

@@ -30,18 +30,11 @@ class SearchResponse(BaseModel):
 
 
 @router.post("/search", response_model=SearchResponse)
-async def search(request: SearchRequest):
+def search(request: SearchRequest):
     """Perform semantic search across indexed files."""
     from powersearch.server import get_state
 
     state = get_state()
-
-    if state.vector_index is None or state.vector_index.index.ntotal == 0:
-        return SearchResponse(
-            query=request.query,
-            results=[],
-            total_results=0,
-        )
 
     try:
         results = state.search(request.query, top_k=request.top_k)

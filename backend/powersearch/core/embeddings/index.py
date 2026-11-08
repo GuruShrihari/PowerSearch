@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import List, Tuple, Optional, Dict
+import json
 import logging
 import pickle
 import numpy as np
@@ -89,12 +90,13 @@ class VectorIndex:
         
         faiss.write_index(self.index, str(save_path / "faiss_index.bin"))
         
-        with open(save_path / "metadata.pkl", "wb") as f:
-            pickle.dump({
-                "file_paths": self.file_paths,
-                "file_metadata": self.file_metadata,
-                "embedding_dim": self.embedding_dim
-            }, f)
+        metadata = {
+            "file_paths": [str(p) for p in self.file_paths],
+            "file_metadata": self.file_metadata,
+            "embedding_dim": self.embedding_dim,
+        }
+        with open(save_path / "metadata.json", "w", encoding="utf-8") as f:
+            json.dump(metadata, f, indent=2)
         
         logger.info(f"Index saved to {save_dir}")
     
@@ -107,15 +109,21 @@ class VectorIndex:
             raise FileNotFoundError(f"Index file not found: {index_file}")
         self.index = faiss.read_index(str(index_file))
         
-        metadata_file = save_path / "metadata.pkl"
-        if not metadata_file.exists():
-            raise FileNotFoundError(f"Metadata file not found: {metadata_file}")
-        
-        with open(metadata_file, "rb") as f:
-            data = pickle.load(f)
-            self.file_paths = data["file_paths"]
-            self.file_metadata = data["file_metadata"]
-            self.embedding_dim = data["embedding_dim"]
+        metadata_file = save_path / "metadata.json"
+        if metadata_file.exists():
+            with open(metadata_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        else:
+            # Legacy fallback for indexes saved before metadata.pkl removal.
+            legacy_file = save_path / "metadata.pkl"
+            if not legacy_file.exists():
+                raise FileNotFoundError(f"Metadata file not found: {metadata_file}")
+            with open(legacy_file, "rb") as f:
+                data = pickle.load(f)
+
+        self.file_paths = data["file_paths"]
+        self.file_metadata = data["file_metadata"]
+        self.embedding_dim = data["embedding_dim"]
         
         logger.info(f"Index loaded from {save_dir}. Total items: {self.index.ntotal}")
     

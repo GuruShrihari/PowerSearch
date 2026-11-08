@@ -28,7 +28,7 @@ class DuplicateScanResponse(BaseModel):
 
 
 @router.post("/duplicates/scan", response_model=DuplicateScanResponse)
-async def scan_for_duplicates(request: DuplicateScanRequest):
+def scan_for_duplicates(request: DuplicateScanRequest):
     """Scan a folder for duplicate files using SHA-256 hashing."""
     from powersearch.server import get_state
 
