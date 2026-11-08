@@ -1,7 +1,8 @@
 """Application configuration for PowerSearch."""
 
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 import json
 import logging
 import os
@@ -9,113 +10,47 @@ import os
 logger = logging.getLogger(__name__)
 
 
+@dataclass
 class AppConfig:
-    """Manages application configuration with persistence to disk."""
+    """Application settings persisted to JSON."""
 
-    DEFAULT_MODEL = "all-MiniLM-L6-v2"
     DEFAULT_PORT = 44557
-    DEFAULT_THEME = "dark"
-    DEFAULT_BATCH_SIZE = 32
-    DEFAULT_MAX_CHARS = 4000
+    SAVED = ("embedding_model", "theme", "batch_size", "max_chars", "storage_location", "indexed_folders")
 
-    def __init__(self, config_dir: Optional[Path] = None) -> None:
-        if config_dir is None:
-            base = Path(os.environ.get("LOCALAPPDATA", os.environ.get("TEMP", ".")))
-            config_dir = base / "PowerSearch"
-        
-        self.config_dir = config_dir
-        self.data_dir = config_dir / "data"
+    embedding_model: str = "all-MiniLM-L6-v2"
+    theme: str = "dark"
+    batch_size: int = 32
+    max_chars: int = 4000
+    storage_location: str = ""
+    indexed_folders: List[str] = field(default_factory=list)
+    config_dir: Optional[Path] = None
+
+    def __post_init__(self) -> None:
+        self.config_dir = self.config_dir or Path(os.environ.get("LOCALAPPDATA", os.environ.get("TEMP", "."))) / "PowerSearch"
+        self.data_dir = self.config_dir / "data"
         self.index_dir = self.data_dir / "index"
-        self.config_file = config_dir / "settings.json"
+        self.config_file = self.config_dir / "settings.json"
+        for path in (self.config_dir, self.data_dir, self.index_dir):
+            path.mkdir(parents=True, exist_ok=True)
+        self.storage_location = self.storage_location or str(self.data_dir)
+        self.load()
 
-        # Ensure directories exist
-        self.config_dir.mkdir(parents=True, exist_ok=True)
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.index_dir.mkdir(parents=True, exist_ok=True)
-
-        # Load or initialize settings
-        self._settings = self._load_settings()
-
-    def _load_settings(self) -> dict:
-        """Load settings from disk, or return defaults."""
-        defaults = {
-            "embedding_model": self.DEFAULT_MODEL,
-            "theme": self.DEFAULT_THEME,
-            "batch_size": self.DEFAULT_BATCH_SIZE,
-            "max_chars": self.DEFAULT_MAX_CHARS,
-            "indexed_folders": [],
-            "storage_location": str(self.data_dir),
-        }
-
-        if self.config_file.exists():
-            try:
-                with open(self.config_file, "r", encoding="utf-8") as f:
-                    saved = json.load(f)
-                # Merge saved settings over defaults
-                defaults.update(saved)
-                logger.info(f"Loaded settings from {self.config_file}")
-            except (json.JSONDecodeError, OSError) as e:
-                logger.warning(f"Failed to load settings: {e}")
-
-        return defaults
+    def load(self) -> None:
+        try:
+            saved = json.loads(self.config_file.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return
+        except (json.JSONDecodeError, OSError) as e:
+            logger.warning(f"Failed to load settings: {e}")
+            return
+        for name in self.SAVED:
+            setattr(self, name, saved.get(name, getattr(self, name)))
 
     def save(self) -> None:
-        """Persist current settings to disk."""
         try:
-            with open(self.config_file, "w", encoding="utf-8") as f:
-                json.dump(self._settings, f, indent=2)
-            logger.info(f"Settings saved to {self.config_file}")
+            self.config_file.write_text(json.dumps(self.get_all(), indent=2), encoding="utf-8")
         except OSError as e:
             logger.error(f"Failed to save settings: {e}")
 
-    @property
-    def embedding_model(self) -> str:
-        return self._settings.get("embedding_model", self.DEFAULT_MODEL)
-
-    @embedding_model.setter
-    def embedding_model(self, value: str) -> None:
-        self._settings["embedding_model"] = value
-
-    @property
-    def theme(self) -> str:
-        return self._settings.get("theme", self.DEFAULT_THEME)
-
-    @theme.setter
-    def theme(self, value: str) -> None:
-        self._settings["theme"] = value
-
-    @property
-    def batch_size(self) -> int:
-        return self._settings.get("batch_size", self.DEFAULT_BATCH_SIZE)
-
-    @batch_size.setter
-    def batch_size(self, value: int) -> None:
-        self._settings["batch_size"] = value
-
-    @property
-    def max_chars(self) -> int:
-        return self._settings.get("max_chars", self.DEFAULT_MAX_CHARS)
-
-    @max_chars.setter
-    def max_chars(self, value: int) -> None:
-        self._settings["max_chars"] = value
-
-    @property
-    def indexed_folders(self) -> list:
-        return self._settings.get("indexed_folders", [])
-
-    @indexed_folders.setter
-    def indexed_folders(self, value: list) -> None:
-        self._settings["indexed_folders"] = value
-
-    @property
-    def storage_location(self) -> str:
-        return self._settings.get("storage_location", str(self.data_dir))
-
-    @storage_location.setter
-    def storage_location(self, value: str) -> None:
-        self._settings["storage_location"] = value
-
     def get_all(self) -> dict:
-        """Return all settings as a dictionary."""
-        return dict(self._settings)
+        return {name: getattr(self, name) for name in self.SAVED}

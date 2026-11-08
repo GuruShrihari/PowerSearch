@@ -3,7 +3,14 @@ from PyInstaller.utils.hooks import collect_all
 
 datas = []
 binaries = []
-hiddenimports = ['powersearch.core', 'powersearch.routers', 'powersearch.state']
+hiddenimports = [
+    'powersearch.routes',
+    'powersearch.embeddings',
+    'powersearch.scanner',
+    'powersearch.extractor',
+    'powersearch.duplicates',
+    'powersearch.state',
+]
 tmp_ret = collect_all('sentence_transformers')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 tmp_ret = collect_all('torch')

@@ -7,15 +7,15 @@ query the application state.
 
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 import logging
 import threading
 
 from powersearch.config import AppConfig
-from powersearch.core.scanner import FileScanner, FileInfo
-from powersearch.core.extractor import TextExtractor
-from powersearch.core.embeddings import EmbeddingModel, VectorIndex
-from powersearch.core.analysis import DuplicateDetector, DuplicateGroup
+from powersearch.scanner import FileScanner
+from powersearch.extractor import TextExtractor
+from powersearch.embeddings import EmbeddingModel, VectorIndex
+from powersearch.duplicates import DuplicateDetector
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +168,6 @@ class AppState:
             self._ensure_model()
             assert self.embedding_model is not None
 
-            import numpy as np
             embeddings = self.embedding_model.encode_batch(
                 texts,
                 batch_size=self.config.batch_size,
@@ -308,3 +307,18 @@ class AppState:
             }
             for group in groups
         ]
+
+
+_app_state: Optional[AppState] = None
+
+
+def get_state() -> AppState:
+    """Return the global application state used by API routes."""
+    assert _app_state is not None, "Application state not initialized"
+    return _app_state
+
+
+def set_state(state: Optional[AppState]) -> None:
+    """Set or clear the global application state."""
+    global _app_state
+    _app_state = state

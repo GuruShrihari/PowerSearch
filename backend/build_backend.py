@@ -12,8 +12,11 @@ def build():
         '--collect-all=transformers',
         '--collect-all=uvicorn',
         '--collect-all=fastapi',
-        '--hidden-import=powersearch.core',
-        '--hidden-import=powersearch.routers',
+        '--hidden-import=powersearch.routes',
+        '--hidden-import=powersearch.embeddings',
+        '--hidden-import=powersearch.scanner',
+        '--hidden-import=powersearch.extractor',
+        '--hidden-import=powersearch.duplicates',
         '--hidden-import=powersearch.state',
     ])
 
