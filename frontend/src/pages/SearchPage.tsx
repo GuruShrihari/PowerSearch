@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Search as SearchIcon, FileText, FileIcon } from 'lucide-react';
 import { api } from '../services/api';
+import { formatBytes } from '../utils/format';
 import type { SearchResultItem } from '../types/api';
 
 export default function SearchPage() {
@@ -33,16 +34,6 @@ export default function SearchPage() {
     } finally {
       setIsSearching(false);
     }
-  };
-
-
-  // Helper to format bytes
-  const formatBytes = (bytes: number) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   // Helper for icons based on extension

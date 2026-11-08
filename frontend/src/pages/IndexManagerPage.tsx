@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Database, FolderPlus, Trash2, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../services/api';
 import type { FolderInfo, IndexingStatus } from '../types/api';
@@ -9,6 +9,7 @@ export default function IndexManagerPage() {
   const [status, setStatus] = useState<IndexingStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const wasIndexingRef = useRef(false);
 
   const fetchFolders = async () => {
     try {
@@ -23,6 +24,14 @@ export default function IndexManagerPage() {
     try {
       const data = await api.getIndexingStatus();
       setStatus(data);
+
+      if (data.is_indexing) {
+        wasIndexingRef.current = true;
+      } else if (wasIndexingRef.current) {
+        // Indexing just finished; refresh the folder list immediately.
+        wasIndexingRef.current = false;
+        fetchFolders();
+      }
     } catch (err: any) {
       console.error('Failed to fetch status:', err);
     } finally {
@@ -34,11 +43,9 @@ export default function IndexManagerPage() {
     fetchFolders();
     fetchStatus();
 
-    // Poll status every 2 seconds if indexing
+    // Poll status every 2 seconds.
     const interval = setInterval(() => {
       fetchStatus();
-      // Also occasionally refresh folders just in case
-      if (Math.random() > 0.8) fetchFolders();
     }, 2000);
 
     return () => clearInterval(interval);

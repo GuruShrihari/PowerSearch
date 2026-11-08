@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Copy, FolderSearch, AlertCircle, FileIcon } from 'lucide-react';
 import { api } from '../services/api';
+import { formatBytes } from '../utils/format';
 import type { DuplicateScanResponse } from '../types/api';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 
@@ -29,17 +30,6 @@ export default function DuplicatesPage() {
     } finally {
       setIsScanning(false);
     }
-  };
-
-
-
-  // Helper to format bytes
-  const formatBytes = (bytes: number) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   return (
