@@ -1,38 +1,61 @@
 # -*- mode: python ; coding: utf-8 -*-
-from PyInstaller.utils.hooks import collect_all
+"""PyInstaller spec for the PowerSearch backend (onedir, size-pruned).
 
-datas = []
-binaries = []
+Build directly with:
+    pyinstaller powersearch-server.spec --distpath ../frontend/src-tauri/resources
+"""
+
+import os
+
+backend_dir = os.path.abspath(SPECPATH)
+
 hiddenimports = [
-    'powersearch.routes',
-    'powersearch.embeddings',
-    'powersearch.scanner',
-    'powersearch.extractor',
-    'powersearch.duplicates',
-    'powersearch.state',
+    "uvicorn.logging",
+    "uvicorn.loops.auto",
+    "uvicorn.protocols.http.auto",
+    "uvicorn.lifespan.on",
+    "powersearch.routes",
+    "powersearch.embeddings",
+    "powersearch.scanner",
+    "powersearch.extractor",
+    "powersearch.duplicates",
+    "powersearch.state",
+    "onnxruntime",
+    "tokenizers",
 ]
-tmp_ret = collect_all('sentence_transformers')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('torch')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('transformers')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('uvicorn')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('fastapi')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
+excludes = [
+    "torch",
+    "transformers",
+    "sentence_transformers",
+    "scipy",
+    "sklearn",
+    "matplotlib",
+    "pandas",
+    "polars",
+    "pyarrow",
+    "cv2",
+    "PIL",
+    "tkinter",
+    "pytest",
+    "unittest",
+    "IPython",
+    "jupyter",
+    "pymupdf",
+    "ultralytics",
+    "streamlit",
+]
 
 a = Analysis(
-    ['powersearch\\server.py'],
-    pathex=[],
-    binaries=binaries,
-    datas=datas,
+    [os.path.join(backend_dir, "powersearch", "server.py")],
+    pathex=[backend_dir],
+    binaries=[],
+    datas=[],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=excludes,
     noarchive=False,
     optimize=0,
 )
@@ -41,20 +64,27 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
-    name='powersearch-server',
+    exclude_binaries=True,
+    name="powersearch-server",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
-    upx_exclude=[],
-    runtime_tmpdir=None,
+    upx=False,
     console=True,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="powersearch-server",
 )

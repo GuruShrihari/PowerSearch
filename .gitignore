@@ -28,6 +28,8 @@ src-tauri/target/
 frontend/src-tauri/target/
 frontend/src-tauri/bin/*.exe
 frontend/src-tauri/bin/*.dll
+frontend/src-tauri/resources/powersearch-server/*
+!frontend/src-tauri/resources/powersearch-server/.gitkeep
 
 # Environment
 .env

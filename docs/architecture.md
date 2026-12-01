@@ -29,7 +29,7 @@ However, instead of rewriting the existing Python core logic (from the legacy `F
 4. **Core Business Logic (Python)**
    - **Scanner (`core/scanner`)**: Recursively iterates through selected directories, applying filters to skip system folders and unsupported files.
    - **Extractor (`core/extractor`)**: Extracts raw text from supported file types (`.txt`, `.pdf`, `.docx`). Includes safety limits on the number of characters extracted to prevent OOM errors.
-   - **Embeddings (`core/embeddings`)**: Uses `sentence-transformers` (e.g., `all-MiniLM-L6-v2`) to convert text into dense vector representations.
+   - **Embeddings (`core/embeddings`)**: Uses ONNX Runtime with a Hugging Face tokenizer (e.g., `all-MiniLM-L6-v2`) to convert text into dense vector representations. Only lightweight runtime dependencies are loaded, and imports are lazy so server startup stays fast.
    - **Vector Index (`core/embeddings/index.py`)**: A FAISS-based (IndexFlatIP + L2 normalization) vector database that stores document embeddings and metadata in memory, with persistence to disk.
    - **Analysis (`core/analysis`)**: Contains tools like the `DuplicateDetector`, which uses SHA-256 hashing to find identical files.
 
@@ -62,4 +62,4 @@ However, instead of rewriting the existing Python core logic (from the legacy `F
 
 In development, the Tauri Rust core spawns the FastAPI server using the local Python interpreter (e.g., `python -m powersearch.server`).
 
-For production deployment, the FastAPI application would be bundled into a standalone executable using tools like **PyInstaller**. This executable would then be configured as a **Tauri Sidecar**, allowing Tauri to bundle it within the final installer (e.g., `.msi` or `.app`) and manage its lifecycle seamlessly without requiring the end-user to install Python.
+For production deployment, the FastAPI application is bundled into a standalone **onedir** executable with **PyInstaller**. The onedir bundle is stored under `frontend/src-tauri/resources/powersearch-server` and configured as a Tauri **resource** (rather than a sidecar/onefile executable). This avoids extracting hundreds of megabytes to a temporary directory on every launch, starts almost instantly, and avoids antivirus scanning delays. Tauri manages the bundled process lifecycle and terminates it when the application window closes.

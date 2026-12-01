@@ -2,19 +2,13 @@
 
 from pathlib import Path
 from typing import Optional
+import importlib.util
 import logging
 
-try:
-    from pypdf import PdfReader
-    PDF_AVAILABLE = True
-except ImportError:
-    PDF_AVAILABLE = False
-
-try:
-    from docx import Document
-    DOCX_AVAILABLE = True
-except ImportError:
-    DOCX_AVAILABLE = False
+# ``find_spec`` checks availability without importing the (relatively heavy)
+# extraction libraries. The actual imports happen lazily per file type.
+PDF_AVAILABLE = importlib.util.find_spec("pypdf") is not None
+DOCX_AVAILABLE = importlib.util.find_spec("docx") is not None
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +72,8 @@ class TextExtractor:
         if not PDF_AVAILABLE:
             return None
 
+        from pypdf import PdfReader
+
         try:
             reader = PdfReader(str(file_path))
             text_parts = []
@@ -100,6 +96,8 @@ class TextExtractor:
     def _extract_docx(self, file_path: Path, max_chars: int) -> Optional[str]:
         if not DOCX_AVAILABLE:
             return None
+
+        from docx import Document
 
         try:
             doc = Document(str(file_path))

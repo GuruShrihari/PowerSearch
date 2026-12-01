@@ -3,7 +3,9 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { Search, Home, Database, Settings, Copy, Loader2, AlertCircle } from 'lucide-react';
 import { api } from '../services/api';
 
-const MAX_BACKEND_ATTEMPTS = 30;
+// 150 attempts × 200 ms = 30 seconds. Polling quickly means the UI unlocks
+// as soon as FastAPI binds port 44557 instead of waiting up to a full second.
+const MAX_BACKEND_ATTEMPTS = 150;
 const BACKEND_CONNECTION_ERROR =
   'Could not connect to PowerSearch backend. Make sure the local server is running on port 44557.';
 
@@ -33,8 +35,8 @@ export default function AppLayout() {
           return;
         }
 
-        // Poll every 1 second.
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        // Poll every 200 ms for near-instant startup detection.
+        await new Promise((resolve) => setTimeout(resolve, 200));
       }
     };
 

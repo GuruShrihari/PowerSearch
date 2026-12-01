@@ -74,8 +74,10 @@ def main():
     port = AppConfig.DEFAULT_PORT
     logger.info(f"Starting PowerSearch server on http://127.0.0.1:{port}")
 
+    # Pass the app object directly. A string import target makes Uvicorn import
+    # this module a second time, adding startup latency and duplicate state.
     uvicorn.run(
-        "powersearch.server:app",
+        app,
         host="127.0.0.1",
         port=port,
         reload=False,

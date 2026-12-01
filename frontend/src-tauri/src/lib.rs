@@ -1,80 +1,137 @@
-#[cfg(debug_assertions)]
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
+#[cfg(debug_assertions)]
 use tauri_plugin_shell::process::CommandChild;
+#[cfg(debug_assertions)]
 use tauri_plugin_shell::ShellExt;
 
 /// Holds the FastAPI backend process so we can kill it on exit.
-struct BackendProcess(Mutex<Option<CommandChild>>);
+struct BackendProcess(Mutex<Option<BackendChild>>);
 
-/// Check whether a development sidecar binary exists in src-tauri/bin.
-#[cfg(debug_assertions)]
-fn sidecar_exists() -> bool {
-    std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("bin"))
-        .map(|entries| {
-            entries.flatten().any(|entry| {
-                entry.path().is_file()
-                    && entry
-                        .file_name()
-                        .to_string_lossy()
-                        .starts_with("powersearch-server")
-            })
-        })
-        .unwrap_or(false)
+/// A bundled onedir backend (spawned with std::process) or the Python
+/// fallback used during development before the bundle is built.
+enum BackendChild {
+    Bundled(std::process::Child),
+    #[cfg(debug_assertions)]
+    Shell(CommandChild),
 }
 
-/// Start the backend sidecar, or the Python backend in development when the
-/// sidecar binary has not been built.
-fn spawn_backend(app: &AppHandle) -> Result<CommandChild, String> {
-    #[cfg(debug_assertions)]
-    {
-        if !sidecar_exists() {
-            let backend_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("..")
-                .join("..")
-                .join("backend");
-            let venv_python = if cfg!(windows) {
-                backend_dir.join(".venv").join("Scripts").join("python.exe")
-            } else {
-                backend_dir.join(".venv").join("bin").join("python")
-            };
-            let python = if venv_python.is_file() {
-                venv_python.to_string_lossy().into_owned()
-            } else {
-                "python".to_string()
-            };
-
-            log::info!(
-                "Development sidecar not found; starting Python backend with {} (cwd: {})",
-                python,
-                backend_dir.display()
-            );
-
-            let (_rx, child) = app
-                .shell()
-                .command(python.as_str())
-                .args(["-m", "powersearch.server"])
-                .current_dir(backend_dir)
-                .set_process_group(true)
-                .kill_on_drop(true)
-                .spawn()
-                .map_err(|e| format!("failed to spawn Python backend: {e}"))?;
-
-            return Ok(child);
+impl BackendChild {
+    fn pid(&self) -> u32 {
+        match self {
+            BackendChild::Bundled(child) => child.id(),
+            #[cfg(debug_assertions)]
+            BackendChild::Shell(child) => child.pid(),
         }
     }
+}
+
+fn terminate_backend(child: BackendChild) -> Result<(), String> {
+    match child {
+        BackendChild::Bundled(mut child) => child.kill().map_err(|e| e.to_string()),
+        #[cfg(debug_assertions)]
+        BackendChild::Shell(child) => child.kill().map_err(|e| e.to_string()),
+    }
+}
+
+/// Resolve the onedir backend executable packaged as a Tauri resource.
+fn bundled_backend_path(app: &AppHandle) -> Option<PathBuf> {
+    let resource_dir = app.path().resource_dir().ok()?;
+    let executable = if cfg!(windows) {
+        "powersearch-server.exe"
+    } else {
+        "powersearch-server"
+    };
+
+    let path = resource_dir
+        .join("resources")
+        .join("powersearch-server")
+        .join(executable);
+
+    path.is_file().then_some(path)
+}
+
+fn spawn_bundled_backend(backend_path: &PathBuf) -> Result<BackendChild, String> {
+    log::info!("Starting bundled backend: {}", backend_path.display());
+
+    let mut command = std::process::Command::new(backend_path);
+    if let Some(parent) = backend_path.parent() {
+        command.current_dir(parent);
+    }
+
+    // CREATE_NO_WINDOW (0x08000000): the backend is a console executable, so
+    // Windows would otherwise flash a console window on every launch.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+
+    let child = command
+        .spawn()
+        .map_err(|e| format!("failed to spawn bundled backend: {e}"))?;
+
+    Ok(BackendChild::Bundled(child))
+}
+
+/// Start the Python backend from the repository virtualenv in development.
+#[cfg(debug_assertions)]
+fn spawn_python_fallback(app: &AppHandle) -> Result<BackendChild, String> {
+    let backend_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("backend");
+    let venv_python = if cfg!(windows) {
+        backend_dir.join(".venv").join("Scripts").join("python.exe")
+    } else {
+        backend_dir.join(".venv").join("bin").join("python")
+    };
+    let python = if venv_python.is_file() {
+        venv_python.to_string_lossy().into_owned()
+    } else {
+        "python".to_string()
+    };
+
+    log::info!(
+        "Bundled backend not found; starting Python backend with {} (cwd: {})",
+        python,
+        backend_dir.display()
+    );
 
     let (_rx, child) = app
         .shell()
-        .sidecar("powersearch-server")
-        .map_err(|e| format!("failed to create sidecar command: {e}"))?
+        .command(python.as_str())
+        .args(["-m", "powersearch.server"])
+        .current_dir(backend_dir)
         .set_process_group(true)
         .kill_on_drop(true)
         .spawn()
-        .map_err(|e| format!("failed to spawn sidecar: {e}"))?;
+        .map_err(|e| format!("failed to spawn Python backend: {e}"))?;
 
-    Ok(child)
+    Ok(BackendChild::Shell(child))
+}
+
+/// Start the bundled backend, or the Python backend in development when the
+/// onedir bundle has not been built.
+fn spawn_backend(app: &AppHandle) -> Result<BackendChild, String> {
+    if let Some(backend_path) = bundled_backend_path(app) {
+        return spawn_bundled_backend(&backend_path);
+    }
+
+    #[cfg(debug_assertions)]
+    {
+        spawn_python_fallback(app)
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        Err(
+            "Bundled PowerSearch backend not found. Build it with \
+             `python backend/build_backend.py`."
+                .to_string(),
+        )
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -114,7 +171,7 @@ pub fn run() {
                 let mut child_lock = state.0.lock().unwrap();
                 if let Some(child) = child_lock.take() {
                     log::info!("Shutting down FastAPI backend (pid: {})", child.pid());
-                    match child.kill() {
+                    match terminate_backend(child) {
                         Ok(_) => log::info!("FastAPI backend terminated"),
                         Err(e) => log::error!("Failed to terminate FastAPI backend: {}", e),
                     }
